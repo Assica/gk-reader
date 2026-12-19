@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>小书虫 GK</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ───────────── 书架 ───────────── -->
+<section id="shelf" class="screen">
+  <header class="bar">
+    <h1>小书虫 <span class="brand">GK</span></h1>
+    <div class="tabs" id="tabs"></div>
+    <button class="tab" id="manage" aria-haspopup="dialog">阅读管理</button>
+  </header>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- ───────────── 阅读器 ───────────── -->
+<section id="reader" class="screen hidden">
+  <header class="bar">
+    <button class="round" id="btnBack" aria-label="返回书架">
+      <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" /></svg>
+    </button>
+    <div class="titles">
+      <div class="t" id="rTitle">—</div>
+      <div class="s" id="rSub"></div>
+    </div>
+    <div class="modes" aria-label="阅读模式">
+      <button data-mode="listen" aria-pressed="true">听读</button>
+      <button data-mode="echo" aria-pressed="false">跟读</button>
+      <button data-mode="tap" aria-pressed="false">点读</button>
+    </div>
+    <button class="pill" id="repeat" aria-pressed="false">单句循环</button>
+    <button class="pill" id="autoPage" aria-pressed="true">自动翻页</button>
+    <button class="pill" id="btnRate" aria-label="语速">1×</button>
+    <button class="pill" id="openReport" aria-haspopup="dialog">整本回听</button>
+    <div class="dots" id="dots"></div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div id="paper"><img id="pageImg" alt="" draggable="false">
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <button id="resetZoom" hidden>还原</button>
+  </div>
+
+  <div id="echoGuide" hidden>
+    <button id="prevLine">‹ 上一句</button>
+    <span id="lineNumber"></span>
+    <button id="nextLine">下一句 ›</button>
+    <strong id="echoStep" role="status"></strong>
+    <button id="echoRecord" aria-pressed="true">自动录音</button>
+    <button id="practiceSettings" aria-haspopup="dialog">跟读设置</button>
+  </div>
+  <div class="line">
+    <div class="sentence" id="sentence"></div>
+    <button class="replay" id="btnReplay" aria-label="播放原音">
+      <svg viewBox="0 0 24 24"><path d="M4 9 h4 l5 -4 v14 l-5 -4 h-4 z" /><path d="M17 9 a4 4 0 0 1 0 6" /></svg><span id="replayLabel">原音</span>
+    </button>
+  </div>
+
+  <footer class="controls">
+    <button class="round" id="btnPrev" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19" /></svg></button>
+    <button class="round primary" id="btnPlay" aria-label="朗读全文">
+      <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5 L19 12 L8 19 Z" /></svg>
+    </button>
+    <button class="round" id="btnNext" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19" /></svg></button>
+    <select id="chooseLine" aria-label="选择跟读句子" hidden></select>
+    <button id="btnLine" hidden>原音</button>
+    <button class="practice" id="btnMic" aria-label="录音">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="10" rx="3" /><path d="M5 11 a7 7 0 0 0 14 0" /><path d="M12 18 v3" /></svg><span id="micLabel">跟读</span>
+    </button>
+    <button class="practice" id="btnMine" disabled>我的录音</button>
+    <button class="practice" id="btnCompare" disabled>对比</button>
+  </footer>
+  <div id="reviewBar" hidden>
+    <strong id="reviewLabel" role="status"></strong>
+    <button id="reviewPrev">上一句</button><button id="reviewPause">暂停</button>
+    <button id="reviewNext">下一句</button><button id="reviewExit">结束回听</button>
+  </div>
+</section>
+
+<section id="prefs" role="dialog" aria-modal="true" aria-labelledby="prefsTitle" hidden>
+  <div class="sheet">
+    <h2 id="prefsTitle">跟读设置</h2>
+    <label>每句原音播放<select id="listenCount"><option value="1">1 遍</option><option value="2">2 遍</option><option value="3">3 遍</option></select></label>
+    <label>跟读时间<select id="echoTime"><option value="1.5">原音的 1.5 倍</option><option value="2">原音的 2 倍</option><option value="3">原音的 3 倍</option><option value="fixed">自定秒数</option></select></label>
+    <label id="fixedRow" hidden>每句秒数<input type="range" min="3" max="30" id="fixedTime"><output id="fixedValue"></output></label>
+    <p>每句留出 3 至 30 秒。提前读完可点「读好了」。</p>
+    <label>听完自动录音<input type="checkbox" id="prefAuto"></label>
+    <label>录完自动回听<input type="checkbox" id="prefReplay"></label>
+    <label>自动进入下一句<input type="checkbox" id="prefNext"></label>
+    <label>自动翻页<input type="checkbox" id="prefPage"></label>
+    <footer><button id="cancelPrefs">取消</button><button id="savePrefs">保存设置</button></footer>
+  </div>
+</section>
+<section id="finished" role="dialog" aria-modal="true" aria-labelledby="finishHeading" hidden>
+  <div class="sheet">
+    <h2 id="finishHeading">读完啦！</h2><p id="finishTitle"></p>
+    <section class="reportStats">
+      <span>今日时长<b id="reportTime"></b></span>
+      <span>今日阅读<b id="reportPages"></b></span>
+      <span>全书已录<b id="reportCount"></b></span>
+    </section>
+    <p id="reportNote" role="status"></p>
+    <div id="reportActions">
+      <button id="reviewOriginal">听全书原音</button><button id="reviewMine">听我的整本书</button>
+      <button id="reviewPair">逐句对比</button>
+    </div>
+    <button id="fillAll" hidden></button>
+    <details id="gaps" hidden><summary>查看未录的句子，点一句补录</summary><div id="gapList"></div></details>
+    <footer><button id="again">再读一遍</button><button id="home">返回书架</button><button id="returnRead">继续阅读</button></footer>
+  </div>
+</section>
+<div id="manager" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="manageTitle" aria-describedby="manageNote">
+    <header><h2 id="manageTitle">阅读管理</h2>
+      <button id="closeManage" aria-label="关闭阅读管理">×</button>
+    </header>
+    <div id="manageModes" role="group" aria-label="选择管理范围">
+      <button data-clear="marks" aria-pressed="true">只清标记</button>
+      <button data-clear="book" aria-pressed="false">单本记录</button>
+      <button data-clear="grade" aria-pressed="false">整级记录</button>
+    </div>
+    <p id="manageNote"></p>
+    <input id="bookQuery" type="search" placeholder="输入级别、编号或书名" aria-label="搜索有记录的书" hidden>
+    <div id="markList"></div>
+    <div id="markConfirm" hidden>
+      <p id="confirmText"></p>
+      <footer>
+        <button id="cancelClear">取消</button>
+        <button id="confirmClear">确认清除</button>
+      </footer>
+    </div>
+  </section>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="word-cuts.js"></script>
+<script src="practice19.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
