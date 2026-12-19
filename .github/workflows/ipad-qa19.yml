@@ -1,0 +1,57 @@
+name: iPad 1.9 recording and playback
+on:
+  push:
+    branches: [codex/ipad-qa19]
+    paths: ['.github/workflows/ipad-qa19.yml']
+permissions:
+  contents: read
+jobs:
+  ipad:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare iPad and public sample library
+        run: |
+          mkdir -p evidence
+          xcodebuild -version
+          python3 tools/ipad19_run.py boot
+          curl --fail --location --silent --show-error --max-time 90 https://github.com/Assica/gk-reader/releases/download/library-data-v1/library.zip -o "$RUNNER_TEMP/samples.zip"
+          echo "4aee6772ba893e16f0ba19205cbec452d121bc053ac9922b2fa2642182fcbad5  $RUNNER_TEMP/samples.zip" | shasum -a 256 -c -
+          python3 tools/ipad19_run.py samples "$RUNNER_TEMP/samples.zip"
+      - name: Build one unsigned simulator shell
+        working-directory: app
+        run: |
+          set -eo pipefail
+          npm ci --no-fund --no-audit
+          mkdir -p www
+          cp ../web/index.html www/
+          npx cap add ios
+          npx cap sync ios
+          node scripts/patch-ios.mjs
+          python3 scripts/make_scheme.py ios/App
+          python3 ../tools/ipad19_run.py instrument
+          cd ios/App
+          if test -f Podfile; then
+            pod install
+            target=(-workspace App.xcworkspace)
+          else
+            target=(-project App.xcodeproj)
+          fi
+          xcodebuild "${target[@]}" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -35
+      - name: Run 1.9 recording, playback and echo checks in WKWebView
+        run: python3 -u tools/ipad19_run.py test
+      - name: Keep only checks and diagnostics
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/build.log"; then tail -100 "$RUNNER_TEMP/build.log" > evidence/build-tail.txt; fi
+          if test -f evidence/results.md; then cat evidence/results.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ipad-checks
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: ignore
